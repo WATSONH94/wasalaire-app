@@ -1260,13 +1260,26 @@ _VITRINE = Path(__file__).parent / "vitrine"
 _API_PREFIXES = ("v1/", "v1", "health", "docs", "openapi.json", "redoc")
 
 def _serve_dir(base: Path, full_path: str, spa: bool):
-    f = base / full_path if full_path else base / "index.html"
+    # Sécurité : full_path vient du visiteur. « ../ », « %2e%2e » ou un chemin absolu ne doivent
+    # jamais sortir du dossier servi (sinon lecture de n'importe quel fichier du conteneur).
+    racine = base.resolve()
+    def dans_racine(chemin: str):
+        if any(len(partie.encode("utf-8", "replace")) > 240 for partie in chemin.split("/")):
+            raise HTTPException(status_code=404, detail="Not found")   # aucun fichier servi n'a ce nom
+        try:
+            cible = (racine / chemin.lstrip("/\\")).resolve()
+        except (ValueError, OSError, RuntimeError):   # octet nul, boucle de liens
+            raise HTTPException(status_code=404, detail="Not found")
+        if not cible.is_relative_to(racine):
+            raise HTTPException(status_code=404, detail="Not found")
+        return cible
+    f = dans_racine(full_path or "index.html")
     if f.is_dir():
         f = f / "index.html"
     if f.is_file():
         return FileResponse(f)
     if not spa:   # vitrine : URL propre « /tarifs » → « tarifs.html »
-        html = base / ((full_path or "index") + ".html")
+        html = dans_racine((full_path or "index") + ".html")
         if html.is_file():
             return FileResponse(html)
     # Un FICHIER statique demandé mais absent (ex. /assets/index-<ancien>.js servi par un

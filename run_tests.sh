@@ -28,7 +28,7 @@ TMPL="${WASALAIRE_TMPL_DB:-wasalaire_tmpl}"
 APP_PWD="${WASALAIRE_DB_PASSWORD:-wasa_app_pwd}"
 
 PURE=(test_scenarios test_modules test_rupture_rg test_controles test_rubriques
-      test_ortb test_13m_avance test_r11_r12 test_r07_hardening test_r15_r16_amo)
+      test_ortb test_13m_avance test_r11_r12 test_r07_hardening test_r15_r16_amo test_fichiers_statiques)
 DBT=(test_p0_guards test_r09_immutable test_withcheck test_rh_temporal
      test_governance test_ruleset test_storage test_payout_amount test_v3
      test_security test_redteam test_declaratif test_onboarding test_accounts
